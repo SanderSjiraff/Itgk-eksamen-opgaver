@@ -8,7 +8,7 @@ const keyPrefix = "itgk.practice.v1.";
 const bank = globalThis.LocalExamBank ?? {pdfs: [], questions: {}};
 const urls = new Map();
 const examById = Object.fromEntries(Exams.map(exam => [exam.id, exam]));
-const official = Exams.flatMap(e => e.questions.map(q => ({...q, ...Verified[q.id], ...bank.questions[q.id]})));
+const official = Exams.flatMap(e => e.questions.map(q => ({...q, ...SourceText[q.id], ...Verified[q.id], ...bank.questions[q.id], ...Readable[q.id]})));
 const byId = new Map([...official, ...Practice].map(q => [q.id, q]));
 const runs = new Map();
 let active, toastTimer, pdfShown;
@@ -22,8 +22,8 @@ const btn = (label,action,style="secondary",attrs="") =>
 const link = (label,url) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`;
 const code = value => `<pre class="code-block"><code>${esc(value)}</code></pre>`;
 const mode = run => run.mode === "exam" ? "Eksamensmodus" : "Øvingsmodus";
-const list = run => run.ids.map(id => byId.get(id));
-const current = () => byId.get(active.ids[active.index]);
+const list = run => run.ids.map(id => ({...byId.get(id), points:run.weights?.[id] ?? byId.get(id).points}));
+const current = () => list(active)[active.index];
 const result = run => Core.summarize(list(run),run.answers,run.scores);
 const hasAnswer = (q,run=active) => Core.attempted(run.answers[q.id]);
 const pdf = (exam,kind,p) => {
@@ -64,7 +64,7 @@ function show(next) {
     if (button.dataset.action===next) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
-  ({home,topics,format,exam:examView,result:resultView}[next])();
+  ({home,topics,format,"new-exam":newExam,exam:examView,result:resultView}[next])();
   page.focus();
 }
 
@@ -88,9 +88,10 @@ function home() {
   }).join("");
   page.innerHTML=`<section class="hero"><div><div class="overline">TDT4110 · Python</div><h1>Øv til ITGK-eksamen</h1>
     <p>Ta tidligere eksamener med tidtaking, eller sett sammen en økt for temaene du vil trene på.</p>
-    <div class="hero-actions">${btn("Start sommer 2026","open-exam","primary",'data-id="s26"')}${btn("Lag temasett","topics")}</div></div>
+    <div class="hero-actions">${btn("Lag ny prøveeksamen","new-exam","primary")}${btn("Lag temasett","topics")}</div></div>
     <div class="hero-data"><strong>Format fra uke 45</strong><div>70 % automatisk · 30 % manuelt</div>
       <div class="hero-bar" aria-hidden="true"><span></span><span></span></div><small>Høst 2026 · 4 timer</small></div></section>
+    <p class="small muted bank-count">${Practice.length} egenlagde oppgaver og varianter · 12 temaer · nye sett hver gang</p>
     ${attempts?`<section class="block"><div class="section-head"><h2>Mine forsøk</h2></div><div class="panel"><ul class="attempt-list">${attempts}</ul></div></section>`:""}
     <section class="block"><div class="section-head"><div><h2>Tidligere eksamener</h2>
       <p class="small muted">${Exams.filter(e=>pdf(e,"question")).length} av ${Exams.length} sett har tilkoblede oppgave-PDF-er.</p></div>
@@ -109,6 +110,18 @@ function topics() {
       <label>Oppgavebank<select name="source"><option value="mixed">Egenlagde og tidligere oppgaver</option><option value="original">Egenlagde oppgaver</option><option value="official">Tidligere oppgaver</option></select></label></div>
     <p id="pool-size" class="small muted">Velg tema for å se antall tilgjengelige oppgaver.</p>
     <div class="actions" style="margin-top:12px"><button class="primary" type="submit">Lag og start sett</button></div></form>`;
+}
+function newExam() {
+  page.innerHTML=`<section class="heading"><div class="overline">Prøveeksamen</div><h1>Lag en ny eksamen</h1>
+    <p class="muted">19 oppgaver og 100 poeng fra den egenlagde oppgavebanken. Du får seks oppgaver med kodeutfylling, åtte med korte svar og fem programmeringsoppgaver.</p></section>
+    <form id="new-exam-form" class="panel">
+      <h2>70 poeng automatisk · 30 poeng programmering</h2>
+      <p>Settet kombinerer ulike temaer og oppgavefamilier. Oppgaver fra de siste forsøkene prioriteres lavere. Programmeringen egenvurderes med løsningsforslag.</p>
+      <div class="grid-settings block"><label>Modus<select name="mode"><option value="exam">Eksamensmodus</option><option value="practice">Øvingsmodus</option></select></label>
+      <label>Tidsgrense<select name="minutes"><option value="240">4 timer</option><option value="120">2 timer</option><option value="0">Uten tidsgrense</option></select></label></div>
+      <button class="primary" type="submit">Lag og start prøveeksamen</button>
+      <p class="small muted">Vil du fordype deg i bestemte temaer, kan du velge dem under «Lag temasett».</p>
+    </form>`;
 }
 function format() {
   page.innerHTML=`<section class="heading"><div class="overline">Kildegrunnlag</div><h1>Slik er eksamen bygd opp</h1>
@@ -150,7 +163,7 @@ function openExam(e) {
 function start(title,qs,selectedMode,minutes) {
   const now=Date.now();
   active={id:crypto.randomUUID?.()??String(now)+"-"+Math.random().toString(36).slice(2),title,ids:qs.map(q=>q.id),
-    mode:selectedMode,started:now,deadline:minutes?now+minutes*60000:null,index:0,answers:{},marks:{},shown:{},scores:{}};
+    mode:selectedMode,started:now,deadline:minutes?now+minutes*60000:null,index:0,answers:{},marks:{},shown:{},scores:{},weights:Object.fromEntries(qs.map(q=>[q.id,q.points]))};
   pdfShown=undefined;
   save();
   show("exam");
@@ -186,7 +199,7 @@ function answerForm(q,locked) {
 function examView() {
   const q=current(), locked=Boolean(active.submitted);
   const e=examById[q.exam], original=pdf(e,"question",q.first);
-  const shouldShow=pdfShown??Boolean(original&&!q.prompt);
+  const shouldShow=pdfShown??false;
   const done=list(active).filter(q=>hasAnswer(q)).length;
   const units=active.ids.length;
   const flagged=Boolean(active.marks[q.id]);
@@ -211,6 +224,7 @@ function examView() {
       <h2>${esc(e&&e.title===active.title?q.number:active.index+1)}. ${esc(q.title)}</h2>
       ${e&&e.title!==active.title?`<p class="small muted">${esc(e.title)} · oppgave ${esc(q.number)}</p>`:""}</div>
       ${q.prompt?`<p class="question-text">${esc(q.prompt)}</p>`:""}${q.code?code(q.code):""}
+      ${!q.prompt&&q.sourceText?`<div class="source-text">${esc(q.sourceText)}</div><p class="small muted source-note">Kontroller originalen hvis oppgaven viser til en figur eller kode som mangler her.</p>`:""}
       ${q.figure?`<img class="figure" src="${esc(q.figure)}" alt="Figur til oppgaven">`:""}
       ${pdfBar}<div class="answer-layout ${shouldShow&&original?"split":""}">
         ${shouldShow&&original?`<iframe class="pdf-frame" title="Originaloppgaven · side ${q.first}" src="${esc(original)}"></iframe>`:""}
@@ -309,7 +323,7 @@ function onAction(event) {
   const target=event.target.closest("[data-action]");
   if (!target) return;
   const action=target.dataset.action;
-  if (["home","topics","format","result"].includes(action)) show(action);
+  if (["home","topics","format","result","new-exam"].includes(action)) show(action);
   else if (action==="open-exam") openExam(examById[target.dataset.id]);
   else if (action==="attach") filePicker.click();
   else if (action==="close") dialog.close();
@@ -383,6 +397,15 @@ function updateAnswer(input) {
 
 document.addEventListener("click",onAction);
 page.addEventListener("submit",event=>{
+  if (event.target.id === "new-exam-form") {
+    event.preventDefault();
+    const data = new FormData(event.target);
+    const previous = [...runs.values()].sort((a,b)=>b.started-a.started).slice(0,5).flatMap(run=>run.ids);
+    const selected = Core.newExam(Practice, previous);
+    const number = [...runs.values()].filter(run=>run.title.startsWith("Prøveeksamen ")).length + 1;
+    start("Prøveeksamen " + number, selected, data.get("mode"), Number(data.get("minutes")));
+    return;
+  }
   if (event.target.id!=="topic-form") return;
   event.preventDefault();
   const data=new FormData(event.target);

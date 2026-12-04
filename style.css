@@ -85,6 +85,10 @@ fieldset { border:0; margin:0; padding:0; min-width:0; }
 legend { font-weight:720; margin-bottom:9px; }
 select,input[type="text"],input[type="number"],textarea { border:1px solid #b8c8e0; background:#fff; border-radius:8px; padding:8px 10px; min-width:0; }
 textarea { display:block; width:100%; min-height:210px; resize:vertical; font-family:var(--mono); font-size:.94rem; line-height:1.55; tab-size:4; }
+.source-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; font-size:1.05rem; max-width:76ch; margin-bottom:20px; }
+.source-note { margin-bottom:15px; }
+.bank-count { margin:12px 0; }
+.code-block { font-size:1rem; line-height:1.8; }
 .grid-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
 .grid-settings label { display:grid; gap:5px; align-content:start; }
 .exam-top { display:flex; align-items:center; justify-content:space-between; gap:13px; margin-bottom:16px; }

@@ -74,6 +74,32 @@ const Core = (() => {
     return result;
   }
 
-  return { round, total, attempted, types, evaluate, summarize, topicSet };
+  function newExam(questions, previous = [], random = Math.random) {
+    const previousIds = new Set(previous);
+    const ordered = shuffle(questions, random).sort((a,b) => Number(previousIds.has(a.id)) - Number(previousIds.has(b.id)));
+    const selected = [];
+    const families = new Set();
+    const usedTopics = new Map();
+    function pick(pool, count, points) {
+      const available = [...pool];
+      while (available.length && count > 0) {
+        available.sort((a,b) => (usedTopics.get(a.topic) ?? 0) - (usedTopics.get(b.topic) ?? 0));
+        const next = available.shift();
+        const family = next.family ?? next.id;
+        if (families.has(family)) continue;
+        families.add(family);
+        usedTopics.set(next.topic, (usedTopics.get(next.topic) ?? 0) + 1);
+        selected.push({...next, points});
+        count -= 1;
+      }
+    }
+    pick(ordered.filter(q => q.type === "fill"), 6, 5);
+    pick(ordered.filter(q => q.type === "rows" || q.type === "multi"), 8, 5);
+    pick(ordered.filter(q => q.type === "code"), 5, 6);
+    if (selected.length !== 19) throw new Error("Oppgavebanken har for få ulike oppgaver til en full prøveeksamen.");
+    return selected;
+  }
+
+  return { round, total, attempted, types, evaluate, summarize, topicSet, newExam };
 })();
 if (typeof module !== "undefined") module.exports = Core;

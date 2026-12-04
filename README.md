@@ -2,6 +2,22 @@
 
 Åpne `index.html` i en nettleser. Nettleseren lagrer forsøk lokalt i profilen du bruker.
 
+**Ny prøveeksamen** trekker 19 egenlagde oppgaver med 100 poeng.
+Seks kodeutfyllingsoppgaver og åtte kortsvarsoppgaver gir 70 poeng.
+Fem programmeringsoppgaver gir 30 poeng og egenvurderes mot fasit.
+Oppgavebanken inneholder også 120 forhåndsberegnede varianter innen tolv temaer.
+Settene trekkes fra denne banken, og nylig brukte oppgaver prioriteres lavere.
+
+Tidligere oppgaver har lesbar tekst på siden. Kode fra bilder er gjengitt som tekst
+for de automatisk rettede oppgavene i de tre nyeste settene. Original-PDF-en
+kan åpnes ved behov for andre figurer og kode som mangler i tekstuttrekket.
+
+En samlet HTML-fil med alle PDF-ene kan eksporteres etter klargjøring.
+
+```powershell
+python tools/export_standalone.py "C:\sti\til\ITGK-eksamensoving.html"
+```
+
 ## Tidligere eksamener
 
 Appen har oppgavenummer, tema og poeng for sju sett fra 2024–2026. Velg
