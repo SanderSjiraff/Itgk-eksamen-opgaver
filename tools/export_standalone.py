@@ -66,7 +66,8 @@ def inline(program):
     return "<script>\n" + program.replace("</script", r"<\/script") + "\n</script>"
 
 bank_code = "globalThis.LocalExamBank = " + json.dumps(bank, ensure_ascii=True) + ";"
-scripts = "\n".join(map(inline, (read("catalog.js"), read("practice.js"), read("variants.js"), read("extra-tasks.js"), read("source-text.js"), read("readable.js"), bank_code, read("core.js"), bootstrap, app)))
+pensum = read("local/pensum.js") if (root / "local/pensum.js").is_file() else ""
+scripts = "\n".join(map(inline, (read("catalog.js"), read("practice.js"), read("variants.js"), read("extra-tasks.js"), read("source-text.js"), read("readable.js"), bank_code, pensum, read("core.js"), read("study-tools.js"), bootstrap, app)))
 assets = '<script type="application/json" id="exam-pdfs">' + json.dumps(pdfs, separators=(",", ":")) + "</script>"
 html = html.replace("</body>", assets + "\n" + scripts + "\n</body>")
 

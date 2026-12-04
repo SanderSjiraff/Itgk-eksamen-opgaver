@@ -6,6 +6,11 @@ const Core = (() => {
   const norm = value => String(value ?? "").trim();
   const attempted = answer => Array.isArray(answer) ? answer.some(value => norm(value)) : Boolean(norm(answer));
   const types = { rows: "Svarfelt", fill: "Kodeutfylling", order: "Kodelinjer", multi: "Flere valg", code: "Programmering", manual: "Egenvurdering" };
+  const examSections = [
+    { type: "fill", count: 6, points: 5, label: "kodeutfylling" },
+    { type: "rows", count: 8, points: 5, label: "kortsvar" },
+    { type: "code", count: 5, points: 6, label: "programmering" }
+  ];
 
   function evaluate(question, answer, selfScore) {
     if (question.type === "manual" || question.type === "code") {
@@ -93,13 +98,13 @@ const Core = (() => {
         count -= 1;
       }
     }
-    pick(ordered.filter(q => q.type === "fill"), 6, 5);
-    pick(ordered.filter(q => q.type === "rows" || q.type === "multi"), 8, 5);
-    pick(ordered.filter(q => q.type === "code"), 5, 6);
+    for (const {type,count,points} of examSections) {
+      pick(ordered.filter(q => q.type === type || (type === "rows" && q.type === "multi")), count, points);
+    }
     if (selected.length !== 19) throw new Error("Oppgavebanken har for få ulike oppgaver til en full prøveeksamen.");
     return selected;
   }
 
-  return { round, total, attempted, types, evaluate, summarize, topicSet, newExam };
+  return { round, total, attempted, types, examSections, evaluate, summarize, topicSet, newExam };
 })();
 if (typeof module !== "undefined") module.exports = Core;

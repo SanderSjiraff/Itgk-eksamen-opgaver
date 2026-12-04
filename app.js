@@ -50,7 +50,11 @@ try {
     let run;
     try { run=JSON.parse(localStorage.getItem(key)); } catch { continue; }
     if (!run?.id || typeof run.title!=="string" || !Array.isArray(run.ids) ||
-        !run.ids.length || !run.ids.every(id=>byId.has(id))) continue;
+        !run.ids.length) continue;
+    for (const question of run.generated ?? []) {
+      if (typeof question?.id === "string" && question.id.startsWith("ai-") && !byId.has(question.id)) byId.set(question.id,question);
+    }
+    if (!run.ids.every(id=>byId.has(id))) continue;
     if (!run.submitted && run.deadline && Date.now()>=run.deadline) {
       run.submitted=run.deadline;
       save(run);
@@ -64,7 +68,7 @@ function show(next) {
     if (button.dataset.action===next) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
-  ({home,topics,format,"new-exam":newExam,exam:examView,result:resultView}[next])();
+  ({home,topics,format,"new-exam":newExam,syllabus,ai:aiPage,exam:examView,result:resultView}[next])();
   page.focus();
 }
 
@@ -111,17 +115,19 @@ function topics() {
     <p id="pool-size" class="small muted">Velg tema for å se antall tilgjengelige oppgaver.</p>
     <div class="actions" style="margin-top:12px"><button class="primary" type="submit">Lag og start sett</button></div></form>`;
 }
+function examSettings() {
+  return `<div class="grid-settings block"><label>Modus<select name="mode"><option value="exam">Eksamensmodus</option><option value="practice">Øvingsmodus</option></select></label>
+      <label>Tidsgrense<select name="minutes"><option value="240">4 timer</option><option value="120">2 timer</option><option value="0">Uten tidsgrense</option></select></label></div>`;
+}
 function newExam() {
   page.innerHTML=`<section class="heading"><div class="overline">Prøveeksamen</div><h1>Lag en ny eksamen</h1>
-    <p class="muted">19 oppgaver og 100 poeng fra den egenlagde oppgavebanken. Du får seks oppgaver med kodeutfylling, åtte med korte svar og fem programmeringsoppgaver.</p></section>
+    <p class="muted">19 oppgaver og 100 poeng. Du får seks oppgaver med kodeutfylling, åtte med korte svar og fem programmeringsoppgaver.</p></section>
     <form id="new-exam-form" class="panel">
-      <h2>70 poeng automatisk · 30 poeng programmering</h2>
+      <h2>Trekk fra oppgavebanken</h2>
       <p>Settet kombinerer ulike temaer og oppgavefamilier. Oppgaver fra de siste forsøkene prioriteres lavere. Programmeringen egenvurderes med løsningsforslag.</p>
-      <div class="grid-settings block"><label>Modus<select name="mode"><option value="exam">Eksamensmodus</option><option value="practice">Øvingsmodus</option></select></label>
-      <label>Tidsgrense<select name="minutes"><option value="240">4 timer</option><option value="120">2 timer</option><option value="0">Uten tidsgrense</option></select></label></div>
+      ${examSettings()}
       <button class="primary" type="submit">Lag og start prøveeksamen</button>
-      <p class="small muted">Vil du fordype deg i bestemte temaer, kan du velge dem under «Lag temasett».</p>
-    </form>`;
+    </form>${aiExamForm()}`;
 }
 function format() {
   page.innerHTML=`<section class="heading"><div class="overline">Kildegrunnlag</div><h1>Slik er eksamen bygd opp</h1>
@@ -160,10 +166,10 @@ function openExam(e) {
     <label class="checkbox"><input name="timed" type="checkbox" checked>Tidsgrense på 4 timer</label>`,
     "Start sett",data=>start(e.title,e.questions,data.get("mode"),data.has("timed")?e.minutes:0));
 }
-function start(title,qs,selectedMode,minutes) {
+function start(title,qs,selectedMode,minutes,generated) {
   const now=Date.now();
   active={id:crypto.randomUUID?.()??String(now)+"-"+Math.random().toString(36).slice(2),title,ids:qs.map(q=>q.id),
-    mode:selectedMode,started:now,deadline:minutes?now+minutes*60000:null,index:0,answers:{},marks:{},shown:{},scores:{},weights:Object.fromEntries(qs.map(q=>[q.id,q.points]))};
+    mode:selectedMode,started:now,deadline:minutes?now+minutes*60000:null,index:0,answers:{},marks:{},shown:{},scores:{},weights:Object.fromEntries(qs.map(q=>[q.id,q.points])),generated};
   pdfShown=undefined;
   save();
   show("exam");
@@ -249,6 +255,7 @@ function feedback(q) {
   return `<section class="feedback" aria-label="Tilbakemelding"><header><strong>${manual?"Egenvurdering":"Tilbakemelding"}</strong><span id="score-label">${score}</span></header>
     ${!answer?'<p class="small muted">Oppgaven er ubesvart.</p>':""}
     ${rows?`<ul class="results-list">${rows}</ul>`:""}
+    ${answer && (grade.pending || grade.earned < q.points) ? `<div class="actions block">${btn("Spør KI","tutor")}</div>` : ""}
     ${manual&&!solution&&!review?'<p>Koble til fasit-PDF-en for å sjekke løsningen.</p>':""}
     ${q.explanation||solution||expected||review?`<details><summary>Vis fasit og forklaring</summary>
       ${q.explanation?`<p>${esc(q.explanation)}</p>`:""}
@@ -323,7 +330,13 @@ function onAction(event) {
   const target=event.target.closest("[data-action]");
   if (!target) return;
   const action=target.dataset.action;
-  if (["home","topics","format","result","new-exam"].includes(action)) show(action);
+  if (["home","topics","format","result","new-exam","syllabus","ai"].includes(action)) show(action);
+  else if (action==="theme") theme(true);
+  else if (action==="chapter") { chapter=Number(target.dataset.chapter); show("syllabus"); }
+  else if (action==="tutor" && view==="exam" && (active.submitted || active.shown[current().id])) {
+    const q=current();
+    tutor(q,Core.evaluate(q,active.answers[q.id],active.scores[q.id]));
+  }
   else if (action==="open-exam") openExam(examById[target.dataset.id]);
   else if (action==="attach") filePicker.click();
   else if (action==="close") dialog.close();
@@ -333,6 +346,12 @@ function onAction(event) {
   } else if (action==="resume") {
     active=runs.get(target.dataset.id);
     pdfShown=undefined;
+    if (active.pendingMinutes) {
+      active.started=Date.now();
+      active.deadline=active.started+active.pendingMinutes*60000;
+      delete active.pendingMinutes;
+      save();
+    }
     if (!active.submitted&&active.deadline&&Date.now()>=active.deadline) finish(active.deadline);
     else show(active.submitted?"result":"exam");
   } else if (action==="jump") jump(Number(target.dataset.index));
@@ -464,6 +483,7 @@ filePicker.addEventListener("change",()=>{
   if (found) {tell(found+" PDF-er koblet til for denne fanen.");show(view);}
   else tell("Fant ingen eksamens-PDF-er. Velg ITGK-eksamenspakke eller nyere-eksamener.");
 });
+theme();
 setInterval(updateClock,1000);
 show("home");
 

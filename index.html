@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>ITGK eksamensøving</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
@@ -13,7 +13,9 @@
   <script defer src="source-text.js"></script>
   <script defer src="readable.js"></script>
   <script defer src="local/bank.js"></script>
+  <script defer src="local/pensum.js"></script>
   <script defer src="core.js"></script>
+  <script defer src="study-tools.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -24,7 +26,10 @@
         <button type="button" data-action="home">Eksamenssett</button>
         <button type="button" data-action="topics">Lag temasett</button>
         <button type="button" data-action="new-exam">Ny prøveeksamen</button>
+        <button type="button" data-action="syllabus">Pensum</button>
+        <button type="button" data-action="ai">OpenAI</button>
         <button type="button" data-action="format">Eksamensformat</button>
+        <button type="button" data-action="theme" aria-pressed="false">Mørk modus</button>
       </nav>
     </div>
   </header>

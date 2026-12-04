@@ -121,6 +121,26 @@ textarea { display:block; width:100%; min-height:210px; resize:vertical; font-fa
 .code-template { white-space:pre; }
 .code-template select { font-family:var(--mono); font-size:.81rem; max-width:min(48vw,420px); padding:3px 5px; margin:2px 0; vertical-align:baseline; }
 .code-template select.drag-target { outline:2px solid #75cde3; }
+.code-template select,.code-template option { color:var(--ink); background:var(--white); }
+select option { color:var(--ink); background:var(--white); }
+input[type="password"] { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--white); }
+.ai-form { display:grid; gap:14px; }
+.ai-form label { display:grid; gap:5px; }
+.ai-form textarea { min-height:100px; }
+#dialog:has(#tutor-ai) { width:min(740px,calc(100vw - 28px)); }
+.chat-history { max-height:40vh; overflow:auto; display:grid; gap:8px; }
+.chat-message { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.study-reader { max-width:85ch; overflow-wrap:anywhere; line-height:1.75; }
+.study-reader :is(h2,h3,h4,h5,h6) { margin:20px 0 8px; }
+.study-reader h2:first-child { margin-top:0; }
+.study-reader img { max-width:100%; height:auto; display:block; margin:12px 0; }
+.study-gap { height:.5em; }
+nav { flex-wrap:wrap; }
+:root[data-theme="dark"] { color-scheme:dark; --paper:#101725; --white:#192436; --ink:#edf3ff; --muted:#b3c2da; --line:#34455f; --blue:#3565e3; --blue-dark:#a8bcff; --blue-soft:#26385f; --green:#a1edc9; --green-soft:#1d493d; --red:#ffc0c0; --red-soft:#532b37; --amber:#f5cc85; }
+[data-theme="dark"] :is(.card,.panel,.secondary,.checkbox,.radio-option,.question-grid button,.pdf-frame,.feedback,select,input[type="text"],input[type="number"],textarea) { background:var(--white); color:var(--ink); border-color:var(--line); }
+[data-theme="dark"] :is(.secondary:hover,.checkbox:has(input:checked),.radio-option:has(input:checked),.question-grid button.done,.tag,.clock,.notice,mark) { background:var(--blue-soft); color:var(--ink); }
+[data-theme="dark"] :is(th,dialog) { color:var(--ink); }
+[data-theme="dark"] dialog { background:var(--white); }
 .tiles-bank { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
 .tile { display:inline-flex; max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--blue-dark); background:var(--blue-soft); border-radius:6px; padding:4px 7px; font-family:var(--mono); font-size:.8rem; cursor:grab; }
 .figure { display:block; max-width:100%; max-height:340px; object-fit:contain; margin:13px auto; }
